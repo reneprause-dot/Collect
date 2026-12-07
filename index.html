@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff6b35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Figuren">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Figuren-Sammler</title>
+<style>
+:root{--bg:#fff8f0;--card:#fff;--tx:#2b2118;--mut:#8a7a6b;--ac:#ff6b35;--ac2:#ffd23f;--ok:#2e9e5b;--bad:#d64545;--bd:#f0e2d2}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1813;--card:#2a231c;--tx:#f4ebe0;--mut:#a89885;--bd:#3d3328}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px}
+header .st{font-size:13px;opacity:.95;text-align:right}
+main{padding:12px 12px calc(90px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 2px 6px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:22px;line-height:1}
+nav button.on{color:var(--ac);font-weight:700}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+input,select,textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px}
+textarea{resize:vertical;min-height:64px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+button.btn{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;background:var(--ac);color:#fff}
+button.btn.sec{background:var(--bd);color:var(--tx)}
+button.btn.bad{background:var(--bad)}
+button.btn.big{width:100%;padding:14px}
+.fig{display:flex;gap:10px;align-items:center}
+.ph{width:56px;height:56px;border-radius:12px;background:var(--bd);flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.fig .inf{flex:1;min-width:0}
+.fig .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fig .sm{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.codes{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--ac)}
+.cnt{display:flex;align-items:center;gap:4px;flex:none}
+.cnt button{width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:18px}
+.cnt b{min-width:22px;text-align:center}
+.miss{opacity:.62}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bd);color:var(--tx);margin-right:4px}
+.badge.ok{background:var(--ok);color:#fff}.badge.dup{background:var(--ac2);color:#2b2118}.badge.no{background:var(--bad);color:#fff}
+.bar{height:8px;border-radius:99px;background:var(--bd);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--ac);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:7}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal>div{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.modal h2{margin:0 0 4px;font-size:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px}
+.chips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.res{text-align:center}
+.res .big{font-size:42px}
+.ver{text-align:center;color:var(--mut);font-size:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<header><h1>🥚 Figuren-Sammler</h1><div class="st" id="hst"></div></header>
+<main id="main"></main>
+<button class="fab" id="fab" aria-label="Figur hinzufügen">+</button>
+<nav id="nav"></nav>
+<div id="modal"></div>
+
+<script>
+const APP_VERSION = '1.1.0';
+const KEY = 'figurensammler.v1';
+const BRANDS = ['Kinder Joy','Lupilu','Paw Patrol','Sonstige'];
+const BRAND_ICON = {'Kinder Joy':'🥚','Lupilu':'🧸','Paw Patrol':'🐾','Sonstige':'⭐'};
+
+let S = load();
+let CFG = (()=>{ try{ return Object.assign({key:'',model:'gemini-3.8-flash'}, JSON.parse(localStorage.getItem('figurensammler.cfg'))||{}); }catch(e){ return {key:'',model:'gemini-3.8-flash'}; } })();
+function saveCfg(){ try{ localStorage.setItem('figurensammler.cfg', JSON.stringify(CFG)); }catch(e){} }
+let ui = {tab:'sammlung', fSeries:'', fStatus:'alle', q:'', lastCheck:null, checkCode:''};
+
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && d.series && d.figures) return d; }catch(e){}
+  return {series:[], figures:[]};
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ alert('Speichern fehlgeschlagen (Speicher voll?). Bitte ein Backup exportieren und ggf. Fotos entfernen.'); }
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normCode = c => String(c).toUpperCase().replace(/[\s\-_.]/g,'');
+const parseCodes = t => [...new Set(String(t).split(/[,;\n]+/).map(normCode).filter(Boolean))];
+const seriesOf = id => S.series.find(s => s.id === id);
+const findByCode = code => { const n = normCode(code); return n ? S.figures.filter(f => f.codes.includes(n)) : []; };
+
+/* ---------- Render ---------- */
+function render(){
+  const tot = S.figures.length, own = S.figures.filter(f => f.count > 0).length;
+  document.getElementById('hst').innerHTML = tot ? `<b>${own}/${tot}</b> gesammelt<br>${tot ? Math.round(own/tot*100) : 0}%` : '';
+  const tabs = [['sammlung','📚','Sammlung'],['check','🔍','Code-Check'],['serien','🗂️','Serien'],['backup','💾','Backup']];
+  document.getElementById('nav').innerHTML = tabs.map(t => `<button class="${ui.tab===t[0]?'on':''}" data-tab="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('');
+  document.getElementById('fab').style.display = (ui.tab==='sammlung'||ui.tab==='serien') ? '' : 'none';
+  const m = document.getElementById('main');
+  m.innerHTML = ui.tab==='sammlung' ? vSammlung() : ui.tab==='check' ? vCheck() : ui.tab==='serien' ? vSerien() : vBackup();
+}
+
+function figCard(f){
+  const s = seriesOf(f.seriesId);
+  const icon = BRAND_ICON[s?.brand] || '🥚';
+  const badge = f.count === 0 ? '<span class="badge no">fehlt</span>' : f.count > 1 ? `<span class="badge dup">${f.count-1}× doppelt</span>` : '<span class="badge ok">habe ich</span>';
+  return `<div class="card fig ${f.count===0?'miss':''}" data-edit="${f.id}">
+    <div class="ph">${f.photo ? `<img src="${f.photo}" alt="">` : icon}</div>
+    <div class="inf"><div class="nm">${esc(f.name)}</div>
+      <div class="sm">${esc(s ? s.name : '–')}</div>
+      <div class="codes">${f.codes.map(esc).join(' · ') || '<span style="color:var(--mut)">kein Code</span>'}</div>
+      <div>${badge}</div></div>
+    <div class="cnt" data-stop="1"><button data-dec="${f.id}">−</button><b>${f.count}</b><button data-inc="${f.id}">+</button></div>
+  </div>`;
+}
+
+function vSammlung(){
+  if(!S.series.length) return `<div class="empty"><div style="font-size:48px">🥚</div><p>Lege zuerst eine <b>Serie</b> an (z. B. „Kinder Joy Dinos 2025“), dann kannst du Figuren mit Codes hinzufügen.</p><button class="btn" data-newseries="1">Serie anlegen</button></div>`;
+  let list = S.figures.slice();
+  if(ui.fSeries) list = list.filter(f => f.seriesId === ui.fSeries);
+  if(ui.fStatus==='habe') list = list.filter(f => f.count>0);
+  if(ui.fStatus==='fehlt') list = list.filter(f => f.count===0);
+  if(ui.fStatus==='doppelt') list = list.filter(f => f.count>1);
+  const q = ui.q.trim().toLowerCase(), qc = normCode(ui.q);
+  if(q) list = list.filter(f => f.name.toLowerCase().includes(q) || (qc && f.codes.some(c => c.includes(qc))));
+  list.sort((a,b) => (seriesOf(a.seriesId)?.name||'').localeCompare(seriesOf(b.seriesId)?.name||'') || a.name.localeCompare(b.name,'de'));
+  const stat = [['alle','Alle'],['habe','Habe ich'],['fehlt','Fehlt'],['doppelt','Doppelt']];
+  return `<div class="card">
+    <input id="q" type="search" placeholder="Suche nach Name oder Code…" value="${esc(ui.q)}">
+    <div class="row" style="margin-top:8px"><select id="fs"><option value="">Alle Serien</option>${S.series.map(s => `<option value="${s.id}" ${ui.fSeries===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div class="row" style="margin-top:8px"><button class="btn sec" data-bulk="1" style="width:100%">📷 Code-Liste aus Foto einlesen</button></div>
+    <div class="chips" style="margin-top:8px">${stat.map(x => `<button data-fst="${x[0]}" class="${ui.fStatus===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
+  </div>` + (list.length ? list.map(figCard).join('') : `<div class="empty">Keine Figuren gefunden.<br>Mit dem <b>+</b> legst du eine neue an.</div>`);
+}
+
+function vCheck(){
+  let out = '';
+  if(ui.lastCheck !== null){
+    const found = findByCode(ui.lastCheck);
+    if(found.length){
+      out = found.map(f => {
+        const s = seriesOf(f.seriesId);
+        return `<div class="card res"><div class="big">${f.count>0?'✅':'🆕'}</div>
+        <h2 style="margin:6px 0 0">${esc(f.name)}</h2>
+        <div class="sm" style="color:var(--mut)">${esc(s?.brand||'')} · ${esc(s?.name||'')}</div>
+        <p style="margin:10px 0"><b>${f.count>0 ? (f.count>1 ? `Hast du schon – ${f.count}× vorhanden (Tauschkandidat!)` : 'Hast du schon (1×)') : 'Fehlt dir noch!'}</b></p>
+        <div class="row"><button class="btn big" data-inc="${f.id}" data-recheck="1">+1 hinzufügen (Zähler: ${f.count})</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn sec big" data-edit="${f.id}">Bearbeiten</button></div></div>`;
+      }).join('');
+    } else {
+      out = `<div class="card res"><div class="big">❓</div><h2 style="margin:6px 0">Code „${esc(normCode(ui.lastCheck))}“ unbekannt</h2>
+      <p style="color:var(--mut)">Diesen Code hast du noch nicht hinterlegt.</p>
+      <button class="btn big" data-newfig-code="${esc(normCode(ui.lastCheck))}">Figur dazu anlegen</button></div>`;
+    }
+  }
+  return `<div class="card"><label style="margin-top:0">Code vom Ei / der Figur eingeben</label>
+    <div class="row"><input id="cc" placeholder="z. B. FT123" autocapitalize="characters" autocomplete="off" value="${esc(ui.checkCode)}"><button class="btn" id="ccgo">Prüfen</button></div>
+    <button class="btn sec big" id="ccphoto" style="margin-top:8px">📷 Code fotografieren</button>
+    <p style="font-size:12px;color:var(--mut);margin:8px 0 0">Leerzeichen, Bindestriche und Groß-/Kleinschreibung werden ignoriert. So siehst du direkt im Laden, ob du die Figur schon hast.</p></div>` + out;
+}
+
+function vSerien(){
+  if(!S.series.length) return `<div class="empty">Noch keine Serien.<br><br><button class="btn" data-newseries="1">Serie anlegen</button></div>`;
+  return S.series.slice().sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,'de')).map(s => {
+    const fs = S.figures.filter(f => f.seriesId === s.id), own = fs.filter(f => f.count>0).length;
+    const pct = fs.length ? Math.round(own/fs.length*100) : 0;
+    return `<div class="card" data-editseries="${s.id}"><div class="row"><div class="ph" style="width:44px;height:44px;font-size:22px">${BRAND_ICON[s.brand]||'🥚'}</div>
+      <div style="flex:1"><div class="nm" style="font-weight:700">${esc(s.name)}</div><div class="sm" style="font-size:12px;color:var(--mut)">${esc(s.brand)}${s.year?' · '+esc(s.year):''}</div></div>
+      <b>${own}/${fs.length}</b></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }).join('');
+}
+
+function vBackup(){
+  return `<div class="card"><h2 style="margin-top:0;font-size:17px">Backup</h2>
+    <p style="color:var(--mut);font-size:14px">Die Daten liegen nur lokal in diesem Browser/Gerät. Exportiere regelmäßig ein Backup, besonders vor dem Löschen von Browserdaten.</p>
+    <button class="btn big" id="exp">Backup herunterladen (.json)</button>
+    <div style="height:8px"></div>
+    <button class="btn sec big" id="imp">Backup einlesen…</button>
+    <input type="file" id="impf" accept=".json,application/json" hidden>
+    <div style="height:8px"></div>
+    <button class="btn sec big" id="csv">Als CSV exportieren</button></div>
+    <div class="card"><b>Foto-Erkennung (Gemini)</b>
+      <label>API-Key (bleibt nur auf diesem Gerät, nicht im Backup)</label><input id="gk" type="password" autocomplete="off" value="${esc(CFG.key)}">
+      <label>Modell</label><input id="gm" value="${esc(CFG.model)}">
+      <p style="font-size:12px;color:var(--mut);margin:8px 0 0">Bei Fehlern wird automatisch gemini-2.5-flash als Ersatz versucht.</p></div>
+    <div class="card"><b>Statistik</b><p style="margin:6px 0 0;color:var(--mut)">${S.series.length} Serien · ${S.figures.length} Figuren · ${S.figures.reduce((a,f)=>a+f.count,0)} Stück insgesamt · ${S.figures.reduce((a,f)=>a+Math.max(0,f.count-1),0)} Doppelte</p></div>
+    <div class="ver">Figuren-Sammler · Version ${APP_VERSION}</div>`;
+}
+
+/* ---------- Modals ---------- */
+function openModal(html){ const m = document.getElementById('modal'); m.innerHTML = `<div class="modal"><div>${html}</div></div>`; }
+function closeModal(){ document.getElementById('modal').innerHTML = ''; }
+
+function seriesForm(id, preset){
+  const s = id ? seriesOf(id) : {name:'',brand:preset||'Kinder Joy',year:''};
+  openModal(`<h2>${id?'Serie bearbeiten':'Neue Serie'}</h2>
+    <label>Marke</label><div class="chips" id="brandchips">${BRANDS.map(b => `<button type="button" data-brand="${b}" class="${s.brand===b?'on':''}">${BRAND_ICON[b]} ${b}</button>`).join('')}</div>
+    <label>Name der Serie</label><input id="sn" value="${esc(s.name)}" placeholder="z. B. Dinos, Winter 2025">
+    <label>Jahr (optional)</label><input id="sy" value="${esc(s.year||'')}" inputmode="numeric" placeholder="2025">
+    <div class="row" style="margin-top:16px">${id?'<button class="btn bad" id="sdel">Löschen</button>':''}<button class="btn sec" id="mcancel" style="margin-left:auto">Abbrechen</button><button class="btn" id="ssave">Speichern</button></div>`);
+  let brand = s.brand;
+  document.getElementById('brandchips').onclick = e => { const b = e.target.closest('[data-brand]'); if(!b) return; brand = b.dataset.brand; [...e.currentTarget.children].forEach(c => c.classList.toggle('on', c===b)); };
+  document.getElementById('mcancel').onclick = closeModal;
+  document.getElementById('ssave').onclick = () => {
+    const name = document.getElementById('sn').value.trim(); if(!name) return alert('Bitte einen Namen eingeben.');
+    const year = document.getElementById('sy').value.trim();
+    if(id){ Object.assign(seriesOf(id), {name, brand, year}); } else S.series.push({id:uid(), name, brand, year});
+    save(); closeModal(); render();
+  };
+  if(id) document.getElementById('sdel').onclick = () => {
+    const n = S.figures.filter(f => f.seriesId===id).length;
+    if(!confirm(`Serie wirklich löschen?${n?` Dabei werden auch ${n} Figur(en) gelöscht.`:''}`)) return;
+    S.figures = S.figures.filter(f => f.seriesId!==id); S.series = S.series.filter(x => x.id!==id);
+    if(ui.fSeries===id) ui.fSeries=''; save(); closeModal(); render();
+  };
+}
+
+function figForm(id, preset={}){
+  if(!S.series.length){ seriesForm(null); return; }
+  const f = id ? S.figures.find(x => x.id===id) : {name:'',codes:preset.codes||[],count:preset.count??0,note:'',photo:'',seriesId:preset.seriesId||ui.fSeries||S.series[S.series.length-1].id};
+  let photo = f.photo || '';
+  openModal(`<h2>${id?'Figur bearbeiten':'Neue Figur'}</h2>
+    <label>Serie</label><select id="fse">${S.series.map(s => `<option value="${s.id}" ${f.seriesId===s.id?'selected':''}>${esc(s.brand)} – ${esc(s.name)}</option>`).join('')}</select>
+    <label>Name der Figur</label><input id="fn" value="${esc(f.name)}" placeholder="z. B. T-Rex mit Hut">
+    <label>Code(s) – mehrere mit Komma oder Zeilenumbruch trennen</label><textarea id="fc" autocapitalize="characters" placeholder="z. B. FT123">${esc(f.codes.join(', '))}</textarea>
+    <button class="btn sec" id="fcp" type="button" style="margin-top:6px">📷 Codes aus Foto lesen</button>
+    <label>Anzahl vorhanden (0 = fehlt noch)</label><div class="row"><input id="fa" type="number" min="0" inputmode="numeric" value="${f.count}"></div>
+    <label>Notiz (optional)</label><input id="fo" value="${esc(f.note||'')}" placeholder="z. B. Farbvariante, Tauschpartner">
+    <label>Foto (optional)</label><div class="row"><div class="ph" id="fph">${photo?`<img src="${photo}">`:'📷'}</div><button class="btn sec" id="fpb" type="button">Foto wählen</button><button class="btn sec" id="fpx" type="button">Entfernen</button></div>
+    <input type="file" id="fpf" accept="image/*" hidden>
+    <div class="row" style="margin-top:16px">${id?'<button class="btn bad" id="fdel">Löschen</button>':''}<button class="btn sec" id="mcancel" style="margin-left:auto">Abbrechen</button><button class="btn" id="fsave">Speichern</button></div>`);
+  const ph = document.getElementById('fph');
+  document.getElementById('fpb').onclick = () => document.getElementById('fpf').click();
+  document.getElementById('fpx').onclick = () => { photo=''; ph.innerHTML='📷'; };
+  document.getElementById('fpf').onchange = e => { const file = e.target.files[0]; if(!file) return; shrink(file).then(d => { photo=d; ph.innerHTML=`<img src="${d}">`; }); };
+  document.getElementById('fcp').onclick = async () => {
+    const file = await pickPhoto(); if(!file) return;
+    const b = document.getElementById('fcp'); b.textContent = '⏳ Lese Foto…'; b.disabled = true;
+    try{
+      const r = await readImage(file, PROMPT_CODES);
+      const found = (r.items||[]).map(i => normCode(i.code||'')).filter(Boolean);
+      const ta = document.getElementById('fc');
+      ta.value = [...new Set([...parseCodes(ta.value), ...found])].join(', ');
+      const nm = document.getElementById('fn'); const n0 = (r.items||[]).map(i => i.name).find(Boolean);
+      if(!nm.value.trim() && n0) nm.value = n0;
+      b.textContent = found.length ? `✅ ${found.length} Code(s) übernommen – nochmal?` : '⚠️ Kein Code erkannt – nochmal?';
+    }catch(e){ alert(e.message); b.textContent = '📷 Codes aus Foto lesen'; }
+    b.disabled = false;
+  };
+  document.getElementById('mcancel').onclick = closeModal;
+  document.getElementById('fsave').onclick = () => {
+    const name = document.getElementById('fn').value.trim(); if(!name) return alert('Bitte einen Namen eingeben.');
+    const codes = parseCodes(document.getElementById('fc').value);
+    const dup = codes.map(c => ({c, o:S.figures.find(x => x.id!==id && x.codes.includes(c))})).filter(x => x.o);
+    if(dup.length && !confirm('Code bereits vergeben: ' + dup.map(d => `${d.c} → ${d.o.name}`).join(', ') + '\nTrotzdem speichern?')) return;
+    const data = {name, codes, seriesId:document.getElementById('fse').value, count:Math.max(0, parseInt(document.getElementById('fa').value)||0), note:document.getElementById('fo').value.trim(), photo};
+    if(id) Object.assign(f, data); else S.figures.push({id:uid(), ...data});
+    save(); closeModal(); render();
+  };
+  if(id) document.getElementById('fdel').onclick = () => { if(!confirm('Figur wirklich löschen?')) return; S.figures = S.figures.filter(x => x.id!==id); save(); closeModal(); render(); };
+}
+
+async function readImage(file, prompt){
+  if(!CFG.key) throw new Error('Bitte zuerst im Tab „Backup“ deinen Gemini-API-Key eintragen.');
+  const data = (await shrink(file, 1600, .85)).split(',')[1];
+  const models = [...new Set([CFG.model, 'gemini-2.5-flash'].filter(Boolean))];
+  let err = '';
+  for(const m of models){
+    try{
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(CFG.key)}`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data}}]}], generationConfig:{responseMimeType:'application/json', temperature:0}})
+      });
+      const j = await r.json();
+      if(!r.ok){ err = (j.error && j.error.message) || ('HTTP '+r.status); continue; }
+      const txt = (((j.candidates||[])[0]||{}).content||{}).parts?.map(p => p.text||'').join('') || '';
+      return JSON.parse(txt.replace(/^```(?:json)?|```$/g,'').trim());
+    }catch(e){ err = e.message || String(e); }
+  }
+  throw new Error('Foto konnte nicht gelesen werden: ' + err);
+}
+const PROMPT_CODES = 'Das Bild zeigt Codes von Sammelfiguren aus Überraschungseiern (Kinder Joy, Lupilu, Paw Patrol u. ä.), z. B. aufgedruckt auf Figur, Ei, Verpackung oder Beipackzettel. Lies alle erkennbaren Codes exakt ab (Buchstaben/Ziffern, ohne Leerzeichen; unterscheide 0/O und 1/I sorgfältig). Falls ein Figurenname direkt zum Code gehört, gib ihn mit an, sonst leer. Antworte ausschließlich als JSON: {"items":[{"code":"...","name":"..."}]}';
+function pickPhoto(){
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type='file'; i.accept='image/*';
+    i.onchange = () => res(i.files[0] || null); i.click();
+  });
+}
+function bulkForm(){
+  if(!S.series.length){ seriesForm(null); return; }
+  let items = [];
+  openModal(`<h2>Code-Liste aus Foto</h2>
+    <p style="font-size:13px;color:var(--mut);margin:4px 0">Fotografiere z. B. den Beipackzettel mit allen Figuren und Codes. Du kannst die Treffer vor dem Speichern korrigieren.</p>
+    <label>Neue Figuren in Serie</label><select id="bs">${S.series.map(s => `<option value="${s.id}" ${ui.fSeries===s.id?'selected':''}>${esc(s.brand)} – ${esc(s.name)}</option>`).join('')}</select>
+    <button class="btn big" id="bp" style="margin-top:12px">📷 Foto aufnehmen / wählen</button>
+    <div id="bres"></div>
+    <div class="row" style="margin-top:16px"><button class="btn sec" id="mcancel" style="margin-left:auto">Abbrechen</button><button class="btn" id="bsave" disabled>Übernehmen</button></div>`);
+  const draw = () => {
+    document.getElementById('bres').innerHTML = items.map((it,i) => `<div class="card" style="margin-top:8px;padding:8px"><div class="row"><input type="checkbox" data-bi="${i}" ${it.on?'checked':''} style="width:22px;height:22px;flex:none"><input data-bn="${i}" value="${esc(it.name)}" placeholder="Name der Figur"><input data-bc="${i}" value="${esc(it.code)}" style="max-width:40%;font-family:ui-monospace,monospace"></div></div>`).join('');
+    document.getElementById('bsave').disabled = !items.length;
+  };
+  document.getElementById('bres').oninput = e => { const t = e.target; if(t.dataset.bn!==undefined) items[t.dataset.bn].name = t.value; if(t.dataset.bc!==undefined) items[t.dataset.bc].code = t.value; };
+  document.getElementById('bres').onchange = e => { const t = e.target; if(t.dataset.bi!==undefined) items[t.dataset.bi].on = t.checked; };
+  document.getElementById('mcancel').onclick = closeModal;
+  document.getElementById('bp').onclick = async () => {
+    const file = await pickPhoto(); if(!file) return;
+    const b = document.getElementById('bp'); b.textContent = '⏳ Lese Foto…'; b.disabled = true;
+    try{
+      const r = await readImage(file, PROMPT_CODES);
+      const add = (r.items||[]).filter(i => normCode(i.code||'')).map(i => ({on:true, name:(i.name||'').trim(), code:normCode(i.code)}));
+      items = items.concat(add); draw();
+      b.textContent = add.length ? `✅ ${add.length} gefunden – weiteres Foto?` : '⚠️ Nichts erkannt – nochmal?';
+    }catch(e){ alert(e.message); b.textContent = '📷 Foto aufnehmen / wählen'; }
+    b.disabled = false;
+  };
+  document.getElementById('bsave').onclick = () => {
+    const sid = document.getElementById('bs').value; let n = 0, skip = 0;
+    items.filter(i => i.on).forEach(i => {
+      const codes = parseCodes(i.code); if(!codes.length) return;
+      if(codes.some(c => S.figures.some(f => f.codes.includes(c)))){ skip++; return; }
+      S.figures.push({id:uid(), name:i.name || ('Figur '+codes[0]), codes, seriesId:sid, count:0, note:'', photo:''}); n++;
+    });
+    save(); closeModal(); render();
+    alert(`${n} Figur(en) angelegt.` + (skip ? ` ${skip} übersprungen (Code bereits vorhanden).` : ''));
+  };
+}
+
+function shrink(file, max=200, q=.7){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max/Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const q = sel => t.closest(sel);
+  let el;
+  if((el = q('[data-tab]'))){ ui.tab = el.dataset.tab; render(); window.scrollTo(0,0); return; }
+  if((el = q('[data-inc]'))){ const f = S.figures.find(x => x.id===el.dataset.inc); if(f){ f.count++; save(); render(); } return; }
+  if((el = q('[data-dec]'))){ const f = S.figures.find(x => x.id===el.dataset.dec); if(f && f.count>0){ f.count--; save(); render(); } return; }
+  if(q('[data-stop]')) return;
+  if((el = q('[data-edit]'))){ figForm(el.dataset.edit); return; }
+  if((el = q('[data-editseries]'))){ seriesForm(el.dataset.editseries); return; }
+  if((el = q('[data-newseries]'))){ seriesForm(null); return; }
+  if((el = q('[data-newfig-code]'))){ figForm(null, {codes:[el.dataset.newfigCode], count:1}); return; }
+  if((el = q('[data-bulk]'))){ bulkForm(); return; }
+  if((el = q('[data-fst]'))){ ui.fStatus = el.dataset.fst; render(); return; }
+  if(q('#fab')){ ui.tab==='serien' ? seriesForm(null) : figForm(null); return; }
+  if(q('#ccgo')){ doCheck(); return; }
+  if(q('#ccphoto')){
+    pickPhoto().then(async file => {
+      if(!file) return; const b = document.getElementById('ccphoto'); b.textContent = '⏳ Lese Foto…'; b.disabled = true;
+      try{
+        const r = await readImage(file, PROMPT_CODES);
+        const c = (r.items||[]).map(i => normCode(i.code||'')).find(Boolean);
+        if(!c){ alert('Kein Code erkannt. Bitte näher ran oder besser ausleuchten.'); b.textContent = '📷 Code fotografieren'; b.disabled = false; return; }
+        ui.checkCode = c; ui.lastCheck = c; render();
+      }catch(e){ alert(e.message); b.textContent = '📷 Code fotografieren'; b.disabled = false; }
+    });
+    return;
+  }
+  if(q('#exp')){ download(JSON.stringify({app:'figuren-sammler', version:APP_VERSION, ...S}, null, 2), 'figuren-backup-'+new Date().toISOString().slice(0,10)+'.json', 'application/json'); return; }
+  if(q('#csv')){
+    const rows = [['Marke','Serie','Figur','Codes','Anzahl','Notiz']].concat(S.figures.map(f => { const s = seriesOf(f.seriesId); return [s?.brand||'', s?.name||'', f.name, f.codes.join(' '), f.count, f.note||'']; }));
+    download('﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n'), 'figuren.csv', 'text/csv'); return;
+  }
+  if(q('#imp')){ document.getElementById('impf').click(); return; }
+  if(t.classList && t.classList.contains('modal')) closeModal();
+});
+document.addEventListener('input', e => {
+  if(e.target.id==='q'){ ui.q = e.target.value; const pos = e.target.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos,pos); }
+  if(e.target.id==='cc') ui.checkCode = e.target.value;
+});
+document.addEventListener('change', e => {
+  if(e.target.id==='gk'){ CFG.key = e.target.value.trim(); saveCfg(); }
+  if(e.target.id==='gm'){ CFG.model = e.target.value.trim(); saveCfg(); }
+  if(e.target.id==='fs'){ ui.fSeries = e.target.value; render(); }
+  if(e.target.id==='impf'){
+    const file = e.target.files[0]; if(!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const d = JSON.parse(r.result);
+        if(!Array.isArray(d.series) || !Array.isArray(d.figures)) throw 0;
+        if(!confirm(`Backup enthält ${d.series.length} Serien und ${d.figures.length} Figuren. Aktuelle Daten ersetzen?`)) return;
+        S = {series:d.series, figures:d.figures.map(f => ({count:0, codes:[], note:'', photo:'', ...f}))}; save(); render(); alert('Backup eingelesen.');
+      }catch(err){ alert('Datei ist kein gültiges Backup.'); }
+    };
+    r.readAsText(file);
+  }
+});
+document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.id==='cc') doCheck(); });
+function doCheck(){ const v = document.getElementById('cc').value; ui.checkCode = v; ui.lastCheck = v.trim() ? v : null; render(); }
+function download(content, name, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], {type})); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- PWA (Manifest + Icon inline, Service Worker optional) ---------- */
+(function(){
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ff6b35'; x.fillRect(0,0,512,512);
+  x.fillStyle = '#fff'; x.beginPath(); x.ellipse(256,270,140,180,0,0,Math.PI*2); x.fill();
+  x.fillStyle = '#ffd23f'; x.beginPath(); x.ellipse(256,300,140,150,0,0,Math.PI); x.fill();
+  x.fillStyle = '#2b2118'; x.beginPath(); x.arc(215,230,16,0,7); x.arc(297,230,16,0,7); x.fill();
+  const icon = c.toDataURL('image/png');
+  const l = document.createElement('link'); l.rel = 'apple-touch-icon'; l.href = icon; document.head.appendChild(l);
+  const manifest = {name:'Figuren-Sammler', short_name:'Figuren', start_url:'./', scope:'./', display:'standalone', background_color:'#fff8f0', theme_color:'#ff6b35', lang:'de', icons:[{src:icon, sizes:'512x512', type:'image/png', purpose:'any'}]};
+  const m = document.createElement('link'); m.rel = 'manifest'; m.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'})); document.head.appendChild(m);
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+render();
+</script>
+</body>
+</html>
